@@ -164,6 +164,8 @@
         url: String(meta.url || ''),
         method: String(meta.method || 'POST').toUpperCase(),
         body: String(meta.body || '').slice(0, 12000),
+        at: diag.last_target.at,
+        http_status: meta.http_status,
         transport: String(meta.transport || '')
       },
       payload
@@ -209,7 +211,7 @@
             if (!text) return;
             let parsed = null;
             try { parsed = JSON.parse(text); } catch {}
-            publish({ ...target, body, transport: 'fetch' }, parsed);
+            publish({ ...target, body, transport: 'fetch', http_status: response.status }, parsed);
           } catch {}
         });
       }
@@ -253,7 +255,7 @@
             try { parsed = JSON.parse(text); } catch {}
           }
 
-          publish(this.__spxDvReceiveHookMeta, parsed);
+          publish({ ...this.__spxDvReceiveHookMeta, http_status: this.status }, parsed);
         } catch {}
       }, { once: true });
     }

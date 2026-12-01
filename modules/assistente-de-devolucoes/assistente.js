@@ -2,7 +2,7 @@
   'use strict';
 
   const APP_MARKER = 'spxdvAssistantActive';
-  const MODULE_VERSION = '1.3.83';
+  const MODULE_VERSION = '1.3.84';
   const PANEL_ID = 'spxdv-attempt-panel';
   const TOGGLE_ID = 'spxdv-attempt-toggle';
   const AUTOADD_ID = 'spxdv-autoadd-notice';
@@ -482,6 +482,21 @@
   }
   document.addEventListener('click', event => {
     if (event.target.closest?.('[data-export-scan]')) exportScan();
+    if (authorized && isTargetRoute() && event.target.closest?.('[data-recover-intercept]')) {
+      const file = document.createElement('input');
+      file.type = 'file'; file.accept = '.json,application/json';
+      file.onchange = async () => {
+        try {
+          if (!file.files?.[0]) return;
+          const report = JSON.parse(await file.files[0].text());
+          if (!/^BR[A-Z0-9]+$/.test(report.selected_br || '') ||
+              !replayInterceptEntries(report.network?.entries, report.selected_br)) {
+            showNotice('O diagnóstico não contém a bipagem ER14 desse BR.');
+          } else showNotice('Bipagem localizada. Conferindo o recebimento no rastreio para o Dash.');
+        } catch { showNotice('Não foi possível ler o diagnóstico.'); }
+      };
+      file.click();
+    }
   });
 
   function renderReceiveDiagnostics() {
@@ -504,6 +519,7 @@
       '<strong>DIAGNÓSTICO DO DASHBOARD</strong>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button type="button" data-export-scan style="border:1px solid #fb923c;border-radius:7px;background:#111827;color:#fff;padding:6px 9px;cursor:pointer">Baixar diagnóstico</button>' +
+      '<button type="button" data-recover-intercept>Recuperar Não entregar</button>' +
       '<button type="button" data-copy-receive-diag style="border:1px solid #fb923c;border-radius:7px;background:#111827;color:#fff;padding:6px 9px;cursor:pointer">Copiar</button>' +
       '<button type="button" data-retry-receive-sync style="border:1px solid #22c55e;border-radius:7px;background:#052e16;color:#dcfce7;padding:6px 9px;cursor:pointer">Reenviar novos</button>' +
       '<button type="button" data-clear-receive-diag style="border:1px solid #64748b;border-radius:7px;background:#111827;color:#fff;padding:6px 9px;cursor:pointer">Limpar</button>' +
@@ -2024,7 +2040,7 @@
       #${PANEL_ID} [data-panel-at]{font-weight:400}
       #${PANEL_ID} .body{max-height:65vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;padding:10px}#${PANEL_ID} .message{padding:22px;text-align:center;color:#cbd5e1}#${PANEL_ID} .error{color:#fca5a5}
       #${PANEL_ID} .attempt{display:grid;grid-template-columns:27px minmax(0,1fr) auto;gap:9px;margin-bottom:8px;padding:10px;border:1px solid #3f3f46;border-radius:10px;background:#050505}
-      #${PANEL_ID} .index{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#334155;font-size:13px;font-weight:900}#${PANEL_ID} .reason{display:inline-block;padding:5px 10px;border-radius:999px;background:#16a34a33;color:#bbf7d0;font-size:19px;font-weight:800}#${PANEL_ID} .reason.reason-valid{background:#2563eb33;color:#bfdbfe}#${PANEL_ID} .reason.reason-final{background:#dc262633;color:#fecaca}#${PANEL_ID} .cancelled-badge{display:inline-block;margin-left:7px;padding:4px 8px;border-radius:999px;background:#64748b33;color:#e2e8f0;font-size:13px;font-weight:900;vertical-align:middle}
+      #${PANEL_ID} .index{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#334155;font-size:13px;font-weight:900}#${PANEL_ID} .reason{display:inline-block;padding:5px 10px;border-radius:999px;background:#16a34a33;color:#bbf7d0;font-size:19px;font-weight:800}#${PANEL_ID} .reason.reason-valid{background:#2563eb33;color:#bfdbfe}#${PANEL_ID} .reason.reason-do-not-deliver{background:#dc262633;color:#ff8080}#${PANEL_ID} .reason.reason-final{background:#dc262633;color:#fecaca}#${PANEL_ID} .cancelled-badge{display:inline-block;margin-left:7px;padding:4px 8px;border-radius:999px;background:#dc262633;color:#ff8080;font-size:13px;font-weight:900;vertical-align:middle}
       #${PANEL_ID} .driver{margin-top:9px;color:#fff;font-size:19px;line-height:1.25}#${PANEL_ID} .driver .driver-code{color:#dbeafe}#${PANEL_ID} time{color:#fff;font-size:19px;font-weight:700;white-space:nowrap}#${PANEL_ID} img{width:58px;height:58px;margin-top:8px;border-radius:7px;object-fit:cover}
       #${PANEL_ID} .actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}#${PANEL_ID} .actions button{border:0;border-radius:8px;padding:10px;color:#fff;font-size:14px;font-weight:900;cursor:pointer}#${PANEL_ID} .confirm{background:#16a34a}#${PANEL_ID} .cancel{background:#dc2626}#${PANEL_ID} .result{grid-column:1/-1;color:#cbd5e1;font-size:12px}
       #${PANEL_ID} .decision{margin-top:10px;padding:12px;border:1px solid #22c55e66;border-radius:10px;background:#16a34a22;text-align:center}#${PANEL_ID} .decision.warn{border-color:#fb923c88;background:#9a341e33}#${PANEL_ID} .decision.stop{border-color:#ef444488;background:#7f1d1d44}#${PANEL_ID} .decision.address{border-color:#c084fc88;background:#6b21a844}#${PANEL_ID} .decision strong{font-size:16px}
@@ -3895,7 +3911,7 @@
     return attempts.filter(item => linked.has(Number(item.ctime)));
   }
 
-  async function processConfirmedReceive(shipmentId, operatorLogin = '', receivedAt = 0, existingOnly = false, exactTimestamp = 0) {
+  async function processConfirmedReceive(shipmentId, operatorLogin = '', receivedAt = 0, existingOnly = false, exactTimestamp = 0, intercept = false) {
     if (!shipmentId || !ONHOLD_DATA_WEBAPP_URL) return false;
 
     receiveDiagPush('process_start', {
@@ -3919,7 +3935,13 @@
       // define o fluxo e trade_info entrega as coordenadas, o geocoder já trabalha
       // em paralelo com o restante da montagem da ficha.
       const [tracking, tradeInfo] = await Promise.all([trackingPromise, tradeInfoPromise]);
-      const returnOccurrences = extractReturnOccurrences(tracking);
+      if (intercept) {
+        const receipt = interceptReceipt(tracking, shipmentId, receivedAt);
+        if (!receipt) { await historyPromise; return false; }
+        receivedAt = receipt.ctime * 1000;
+        operatorLogin = String(receipt.node.operator || operatorLogin).trim().toLowerCase();
+      }
+      const returnOccurrences = intercept ? [] : extractReturnOccurrences(tracking);
       const cycleStart = returnOccurrences.length
         ? Number(returnOccurrences[0].ctime || 0)
         : 0;
@@ -3939,6 +3961,12 @@
         ? history.data.recipient.On_Hold.filter(Boolean)
         : [];
 
+      if (intercept) {
+        const occurrence = selectReceivedOccurrence(attempts, receivedAt);
+        if (!occurrence) return false;
+        if (normalize(translateReason(occurrence.on_hold_reason__desc)) !== 'nao entregar') return 'no_occurrence';
+        exactTimestamp = Number(occurrence.ctime);
+      }
       const currentAttempts = cycleStart
         ? attempts.filter(item => Number(item?.ctime || 0) >= cycleStart)
         : attempts;
@@ -4103,7 +4131,7 @@
     void (async () => {
       for (const delay of RECEIVE_CAPTURE_RETRY_DELAYS) {
         if (delay) await sleep(delay);
-        const captured = await processConfirmedReceive(shipmentId, operatorSnapshot, receivedAtSnapshot);
+        const captured = await processConfirmedReceive(shipmentId, operatorSnapshot, receivedAtSnapshot, false, 0, receiveKey.startsWith('ER14|'));
         if (captured === 'no_occurrence') {
           if (receiveKey) removeConfirmedReceiveReceipt(receiveKey);
           receiveDiagPush('receive_ignored_no_occurrence', { shipment_id: shipmentId, receive_key: receiveKey });
@@ -4132,6 +4160,7 @@
         durable_receipt: Boolean(receiveKey && readConfirmedReceiveInbox()[receiveKey])
       });
 
+      if (receiveKey.startsWith('ER14|')) return;
       showNotice('Dashboard pendente: ' + shipmentId + '. O módulo continuará tentando.');
       window.setTimeout(() => {
         const notice = document.getElementById(NOTICE_ID);
@@ -4190,6 +4219,43 @@
     return [...found];
   }
 
+  function queueInterceptCandidate(body, response, at, httpStatus, selectedBr = '') {
+    if (Number(response?.retcode) !== 120508006 || Number(httpStatus) !== 200 ||
+        response?.data?.exception_route_label?.should_print !== true) return false;
+    let request, warning;
+    try { request = JSON.parse(body); warning = JSON.parse(response.message); } catch { return false; }
+    const br = request?.shipment_id;
+    if (!/^BR[A-Z0-9]+$/.test(br || '') || !request?.task_id?.trim?.() ||
+        (selectedBr && selectedBr !== br) || !Array.isArray(warning?.reason_ids) ||
+        !warning.reason_ids.includes('ER14') || !String(warning.message).match(/\bBR[A-Z0-9]+\b/g)?.includes(br)) return false;
+    const time = Date.parse(at);
+    if (!Number.isFinite(time) || time <= 0 || time > Date.now() + 300000) return false;
+    const key = 'ER14|' + br + '|' + Math.floor(time / 1000);
+    if (!confirmedReceiveSeen.has(key)) {
+      persistConfirmedReceiveReceipt(key, br, '', time);
+      confirmedReceiveSeen.add(key);
+      queueConfirmedReceive(br, '', time, key);
+    }
+    return true;
+  }
+
+  function replayInterceptEntries(entries, selectedBr = '') {
+    return (Array.isArray(entries) ? entries : []).filter(entry =>
+      entry?.method === 'POST' && entry.path === '/api/in-station/uni_receive/order' &&
+      queueInterceptCandidate(entry.request_body, entry.response, entry.at, entry.http_status, selectedBr)
+    ).length;
+  }
+
+  function interceptReceipt(tracking, shipmentId, scanTime) {
+    if (tracking?.retcode !== 0 || tracking.data?.shipment_id !== shipmentId) return null;
+    const receipts = trackingEventsChronological(tracking).filter(({node, ctime}) =>
+      Number(node.status) === 1 && nodeRepresentsLmHubReceived(node) &&
+      Array.isArray(node.tags) && node.tags.some(tag => normalize(tag) === 'single') &&
+      Math.abs(ctime - Math.floor(scanTime / 1000)) <= 60
+    );
+    return receipts.length === 1 ? receipts[0] : null;
+  }
+
   function handleRealReceiveResponse(meta, parsed) {
     try {
       const url = new URL(String(meta?.url || ''), location.href);
@@ -4206,6 +4272,7 @@
         body_size: String(meta?.body || '').length
       });
 
+      if (queueInterceptCandidate(meta.body, parsed, meta.at, meta.http_status)) return;
       let salvadosOrder = null;
       if (Number(parsed?.retcode) === 120114020) {
         let request;
@@ -4443,7 +4510,8 @@
 
   function reasonClass(reason) {
     const normalized = normalize(reason);
-    if (normalized === 'mudanca de endereco' || normalized === 'rejeitado pelo comprador') {
+    if (normalized === 'nao entregar') return 'reason-do-not-deliver';
+    if (finalReasons.has(normalized)) {
       return 'reason-final';
     }
     if (validReasons.has(normalized)) {
@@ -4559,6 +4627,7 @@
       actions.querySelectorAll('button').forEach(item => item.remove());
       if (result) {
         result.textContent = 'Cancelado';
+        result.style.color = '#ff8080';
         result.style.fontWeight = '900';
         result.style.fontSize = '14px';
       }
@@ -4847,7 +4916,10 @@
         void captureCancelledAddressToDashboard(shipmentId);
         void refreshReceivedAtFromTracking(shipmentId);
       }
-      if (result) result.textContent = action === 'confirm' ? 'Motivo confirmado.' : 'Cancelado';
+      if (result) {
+        result.textContent = action === 'confirm' ? 'Motivo confirmado.' : 'Cancelado';
+        if (action === 'cancel') result.style.color = '#ff8080';
+      }
       button.blur();
       restoreTrackingFocus();
     } catch (error) {
@@ -4943,6 +5015,7 @@
     // recibos brutos retcode=0 cuja ficha ainda não conseguiu ser montada.
     void ensureDashboardMigration();
     void syncLocalDashboardToCentral(50);
+    replayInterceptEntries(window.__SPX_DV_SCAN_SNAPSHOT__?.()?.entries);
     replayConfirmedReceiveInbox(50);
 
     showPanel('', '<div class="message">Aguardando leitura do BR...</div>');

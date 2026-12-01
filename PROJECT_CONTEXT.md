@@ -1,3 +1,7 @@
+## 30/11/2026 — Apresentação do Top 15
+
+O Top 15 de Dia, Semana e Mês usa o cabeçalho TOP e exibe o nome completo do motorista com o ID à direita na mesma linha. A coluna acompanha a largura do conteúdo e a tabela permite rolagem horizontal. As linhas têm altura prevista de 31 px, com nomes e 3PL em 16 px, motivos inclinados em 14 px e quantidades por motivo em 15 px. Os testes de rankings por período e de leitura diária passaram. Para ativar o ajuste visual, publicar uma nova versão do Apps Script central na implantação existente do Dash.
+
 ## 25/11/2026 — Tempo de abertura do Dash e leitura do dia
 
 No vídeo, a aba abre em 1,4 s, o painel aparece em 3,9 s e os 565 recebidos aparecem em 37,3 s. Foram cerca de 36 s da abertura aos totais. O cabeçalho indicava 20.409 registros e o Top 15 já estava ativo. A página exibia zeros durante a espera e ainda mostrava a mensagem de carregamento depois de apresentar os totais.

@@ -3029,3 +3029,8 @@ O usuário esclareceu que **removeu manualmente a duplicidade em Dados**, referi
 5. Não alterar o envio em massa C:G/I:J da planilha central, seu controle, Return, UI de filtros ou hook que já funcionam. Testar os dois fluxos, retorno/normal e diferentes dias sem duplicar.
 
 **Estado da investigação:** somente leituras e documentação; **nenhum valor, célula, script executável, versão de módulo ou implantação alterados**. Os contadores 70/34 e a interseção 30 são um retrato da leitura do dia 25/11 e podem mudar com novas recepções.
+
+
+## 06/12/2026 — DV 1.3.85
+
+Transportando para SP (149) identifica a rota do ponto de coleta. Caixa e Dashboard priorizam o bairro principal da AT correspondente quando preenchido e sem conflito de motorista. Sem bairro válido, preservam a consulta geográfica e, se necessário, Atualizar base. Cidade e agrupamento não comprovam bairro. Sem migração histórica ou mudança no Apps Script. Testes locais em tests/service-point.cjs e regressões de recebimento, BUYER, AT e Return. Validação no portal pendente. Base anterior 9974a7710bf0026dd9bdf35e9949bc3377c7951e.

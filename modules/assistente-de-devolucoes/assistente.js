@@ -2,7 +2,7 @@
   'use strict';
 
   const APP_MARKER = 'spxdvAssistantActive';
-  const MODULE_VERSION = '1.3.84';
+  const MODULE_VERSION = '1.3.85';
   const PANEL_ID = 'spxdv-attempt-panel';
   const TOGGLE_ID = 'spxdv-attempt-toggle';
   const AUTOADD_ID = 'spxdv-autoadd-notice';
@@ -2517,7 +2517,15 @@
     });
   }
 
-  function extractAssignmentDeliveryCycles(tracking) {
+  function nodeRepresentsServicePointRoute(node) {
+    if (String(node?.status ?? '').trim() === '149') return true;
+    return primitiveEntries(node).some(([key, value]) =>
+      /status|state/i.test(key) &&
+      /^(?:transport(?:ando|ado)_para|transport(?:ing|ed)_to)_(?:sp|service_point)$/.test(trackingStatusText(value))
+    );
+  }
+
+  function extractAssignmentDeliveryCycles(tracking, includeServicePoints = false) {
     const events = collectAllObjects(tracking)
       .map((node, index) => ({
         node,
@@ -2546,7 +2554,8 @@
         });
       }
 
-      if (!currentAssignmentId || !nodeRepresentsDelivering(event.node)) continue;
+      const servicePoint = includeServicePoints && nodeRepresentsServicePointRoute(event.node);
+      if (!currentAssignmentId || (!servicePoint && !nodeRepresentsDelivering(event.node))) continue;
 
       const driver = trackingDriverIdentity(event.node);
       cycles.push({
@@ -2554,7 +2563,7 @@
         ctime: Number(event.ctime),
         driverId: driver.id,
         driverName: driver.name,
-        source: 'tracking_delivering'
+        source: servicePoint ? 'tracking_service_point' : 'tracking_delivering'
       });
     }
 
@@ -2844,16 +2853,19 @@
   async function enrichAttemptsWithAssignmentAgency(attempts, tracking, version) {
     if (!Array.isArray(attempts) || !attempts.length || !tracking) return attempts || [];
 
-    const cycles = extractAssignmentDeliveryCycles(tracking);
+    const cycles = extractAssignmentDeliveryCycles(tracking, true);
     if (!cycles.length) return attempts;
 
     const linked = attempts.map(attempt => {
-      const cycle = assignmentCycleForAttempt(attempt, cycles);
+      const active = cycles.filter(c => c.ctime <= Number(attempt.ctime)).pop();
+      const cycle = active?.source === 'tracking_service_point'
+        ? active : assignmentCycleForAttempt(attempt, cycles.filter(c => c.source !== 'tracking_service_point'));
       if (!cycle) return attempt;
       return {
         ...attempt,
         assignment_task_id: cycle.assignmentId,
         assignment_driver_id: cycle.driverId,
+        assignment_service_point: cycle.source === 'tracking_service_point',
         assignment_driver_name: cycle.driverName
       };
     });
@@ -2891,7 +2903,10 @@
         assignment_agency: details.agency,
         assignment_agency_id: details.agencyId,
         assignment_driver_lookup_name: details.driverName,
-        assignment_main_neighborhood: details.mainNeighborhood,
+        assignment_main_neighborhood: attempt.assignment_service_point &&
+          (!details.exactAssignmentId || driverMismatch ||
+            (knownAttemptDriver && attempt.assignment_driver_id && String(attemptDriverId) !== String(attempt.assignment_driver_id)) ||
+            !isUsefulNeighborhood(details.mainNeighborhood)) ? '' : details.mainNeighborhood,
         assignment_agency_mismatch: driverMismatch
       };
     });
@@ -3605,7 +3620,7 @@
     };
   }
 
-  function resolveOccurrenceNeighborhood(details, assignmentNeighborhood = '') {
+  function resolveOccurrenceNeighborhood(details, assignmentNeighborhood = '', servicePoint = false) {
     const info = details && typeof details === 'object'
       ? details
       : {
@@ -3617,6 +3632,7 @@
 
     const neighborhood = String(info?.neighborhood || '').trim();
     const assignment = String(assignmentNeighborhood || '').trim();
+    if (servicePoint && isUsefulNeighborhood(assignment)) return assignment;
     const confidence = String(info?.confidence || '').trim().toLowerCase();
 
     if (
@@ -3787,7 +3803,8 @@
 
     async function saveConfirmedOccurrence() {
       const assignmentNeighborhood = String(attempt?.assignment_main_neighborhood || '').trim();
-      let neighborhood = String(preloadedNeighborhood || '').trim();
+      let neighborhood = attempt?.assignment_service_point && assignmentNeighborhood
+        ? assignmentNeighborhood : String(preloadedNeighborhood || '').trim();
 
       if (!neighborhood) {
         try {
@@ -4016,14 +4033,17 @@
       const neighborhoodDetails = await neighborhoodPromise;
       const neighborhood = resolveOccurrenceNeighborhood(
         neighborhoodDetails,
-        currentOccurrence?.assignment_main_neighborhood
+        currentOccurrence?.assignment_main_neighborhood,
+        currentOccurrence?.assignment_service_point
       );
       receiveDiagPush('process_occurrence_ready', {
         shipment_id: shipmentId,
         occurrence_timestamp: Number(currentOccurrence?.ctime || 0),
         neighborhood: String(neighborhood || ''),
-        neighborhood_source: String(neighborhoodDetails?.source || ''),
-        neighborhood_confidence: String(neighborhoodDetails?.confidence || '')
+        neighborhood_source: currentOccurrence?.assignment_service_point && currentOccurrence?.assignment_main_neighborhood
+          ? 'service_point_assignment' : String(neighborhoodDetails?.source || ''),
+        neighborhood_confidence: currentOccurrence?.assignment_service_point && currentOccurrence?.assignment_main_neighborhood
+          ? 'route' : String(neighborhoodDetails?.confidence || '')
       });
       if (existingOnly) {
         // Apenas repara uma occurrence_key já salva; nunca transforma preview em captura.
@@ -4801,7 +4821,8 @@
         if (version !== currentRequest || shipmentId !== currentShipment || diagnosticView) return;
         const resolvedNeighborhood = resolveOccurrenceNeighborhood(
           details,
-          assignmentNeighborhoodFallback
+          assignmentNeighborhoodFallback,
+          latestVisibleOccurrence?.assignment_service_point
         );
         updatePanelNeighborhood(shipmentId, resolvedNeighborhood);
 

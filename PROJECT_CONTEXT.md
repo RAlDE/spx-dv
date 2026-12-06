@@ -3034,3 +3034,7 @@ O usuário esclareceu que **removeu manualmente a duplicidade em Dados**, referi
 ## 06/12/2026 — DV 1.3.85
 
 Transportando para SP (149) identifica a rota do ponto de coleta. Caixa e Dashboard priorizam o bairro principal da AT correspondente quando preenchido e sem conflito de motorista. Sem bairro válido, preservam a consulta geográfica e, se necessário, Atualizar base. Cidade e agrupamento não comprovam bairro. Sem migração histórica ou mudança no Apps Script. Testes locais em tests/service-point.cjs e regressões de recebimento, BUYER, AT e Return. Validação no portal pendente. Base anterior 9974a7710bf0026dd9bdf35e9949bc3377c7951e.
+
+
+## Dashboard 1.3.69 — 06/12/2026
+TOP 15 diário, semanal e mensal com títulos a 60 graus, margem calculada e escala conforme a janela. Alteração visual no Apps Script de recebimento. Atualizar a implantação existente. Sintaxe e geometria verificadas, validação visual no portal pendente. Extensão permanece 1.3.85.

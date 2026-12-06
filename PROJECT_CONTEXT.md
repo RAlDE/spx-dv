@@ -3038,3 +3038,5 @@ Transportando para SP (149) identifica a rota do ponto de coleta. Caixa e Dashbo
 
 ## Dashboard 1.3.69 — 06/12/2026
 TOP 15 diário, semanal e mensal com títulos a 60 graus, margem calculada e escala conforme a janela. Alteração visual no Apps Script de recebimento. Atualizar a implantação existente. Sintaxe e geometria verificadas, validação visual no portal pendente. Extensão permanece 1.3.85.
+
+Dashboard 1.3.70 amplia apenas as laterais do painel TOP 15 em telas largas, com margem de 20 px. Mantém o ajuste interno anterior. Atualizar a implantação existente.

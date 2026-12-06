@@ -15,7 +15,7 @@
  * - fórmulas nas células-alvo podem ser substituídas pelos dados recebidos
  */
 
-const SPX_DV_BUILD = '1.3.69';
+const SPX_DV_BUILD = '1.3.70';
 // Revisão visual 2026-11-17: motivos alinhados e Top 15 por dia/semana/mês. Protocolo preservado.
 
 const SPX_DV_CONFIG = Object.freeze({
@@ -1951,6 +1951,8 @@ button,select,input{font:inherit}button{background:#111;color:#fff;border:1px so
 @media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}main{padding:14px}.operator-filter{min-width:220px}}@media(max-width:520px){.metrics{grid-template-columns:1fr}}
 .ranking-wrap>div{overflow:clip;width:max-content;min-width:0;padding-right:var(--rank-tail,244px);box-sizing:border-box}
 .ranking-tabs{display:flex;gap:6px;flex-wrap:nowrap}.ranking-tabs button{min-width:68px}.ranking-tabs button[aria-selected="true"]{background:#7c2d12;border-color:#fb923c;color:#fff}.ranking-period{padding:10px 14px}[role="tabpanel"][hidden]{display:none}
+body{container-type:inline-size}
+.ranking-wide{margin-inline:min(0px,calc(50% - 50cqw + 20px))}
 </style>
 </head>
 <body><main>
@@ -1967,7 +1969,7 @@ button,select,input{font:inherit}button{background:#111;color:#fff;border:1px so
 <div class="metric"><span>Pendentes antigos</span><strong id="mOld">${data.loading ? '…' : oldPending.length}</strong></div>
 <div class="metric"><span>Operadores hoje</span><strong id="mOperators">${data.loading ? '…' : Object.keys(operatorCounts).length}</strong></div>
 </section>
-<section class="panel">
+<section class="panel ranking-wide">
 <details open id="topRankingDetails">
 <summary class="panel-head top-summary"><div><h2>Top 15 motoristas ofensores</h2><div class="muted">Períodos da data selecionada nos recebimentos. Clique para abrir ou recolher.</div></div></summary>
 <div class="panel-head">

@@ -3044,3 +3044,6 @@ Dashboard 1.3.70 amplia apenas as laterais do painel TOP 15 em telas largas, com
 
 ## 07/12/2026 — servidor 1.3.71
 A aba técnica chegou à última linha disponível. Foram acrescentadas 5.000 linhas vazias. O upsert agora verifica a capacidade antes de inserir e expande em blocos de 100. Testes de capacidade e leitura diária passaram. Atualizar a implantação existente e conferir recebimentos pendentes com o SPX. Sem alteração na extensão ou cancelamento.
+
+## 07/12/2026 — extensão 1.3.86
+O diagnóstico confirmou central_health_error antes do POST com servidor 1.3.71. A lista fixa encerrava em 1.3.68. A ocupação da última linha era um risco independente e a expansão isolada não resolveu o incidente. A extensão valida a família 1.3 e capacidades, mantém conferências de campos e Dados, e retenta pendências locais do dia em lotes de até 50 a cada minuto na tela ativa. Sem alteração do servidor 1.3.71. Testes locais passaram. Conferir recuperação em cada perfil de recebimento antes da virada do dia e comparar com SPX. Não limpar armazenamento. Base anterior dad11c207e57a0bafbb15306be34b7d857ca6799.

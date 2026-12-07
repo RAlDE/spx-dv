@@ -2,7 +2,7 @@
   'use strict';
 
   const APP_MARKER = 'spxdvAssistantActive';
-  const MODULE_VERSION = '1.3.85';
+  const MODULE_VERSION = '1.3.86';
   const PANEL_ID = 'spxdv-attempt-panel';
   const TOGGLE_ID = 'spxdv-attempt-toggle';
   const AUTOADD_ID = 'spxdv-autoadd-notice';
@@ -682,6 +682,12 @@
     });
   }
 
+  // Revisões do servidor 1.3 compartilham o protocolo. Conferir também as capacidades.
+  function dashboardSupports(build, minimum) {
+    const match = /^1\.3\.(\d+)$/.exec(String(build || ''));
+    return Boolean(match && Number(match[1]) >= minimum);
+  }
+
   async function ensureCentralHealth(force = false) {
     const now = Date.now();
     const cacheTtl = centralHealthCache.ok ? 60000 : 3000;
@@ -692,7 +698,7 @@
     const result = await requestCentralJsonp('health', {}, 5000);
     const ok = Boolean(
       result?.ok &&
-      ['1.3.65', '1.3.66', '1.3.67', DASHBOARD_SYNC_GENERATION].includes(String(result?.build || '')) &&
+      dashboardSupports(result?.build, 65) &&
       result?.capabilities?.dashboard_post === true &&
       result?.capabilities?.dashboard_check === true &&
       result?.capabilities?.dashboard_data === true
@@ -808,7 +814,7 @@
           String(check?.shipment_id || '').toUpperCase() === String(payload?.shipment_id || '').toUpperCase()
         );
         // Compatibilidade temporária: no build 1.3.65 só havia leitura da chave.
-        const hasFieldReadback = ['1.3.66', '1.3.67', DASHBOARD_SYNC_GENERATION].includes(String(check?.build || ''));
+        const hasFieldReadback = dashboardSupports(check?.build || centralHealthCache.build, 66);
         const expectedNeighborhood = String(payload?.neighborhood || '').trim();
         const agencyMatches = !hasFieldReadback || !expectedAgency ||
           String(check?.agency || '').trim().toUpperCase() === expectedAgency.toUpperCase();
@@ -817,7 +823,7 @@
         // Em 1.3.68, reparar BR já ENVIADO exige G conferida na aba Dados.
         const dataAgencyMatches = !needsDataVerify ||
           String(check?.status || '').toLowerCase() !== 'confirmed' ||
-          String(check?.build || '') !== DASHBOARD_SYNC_GENERATION ||
+          !dashboardSupports(check?.build || centralHealthCache.build, 68) ||
           (Boolean(check?.data_agency_verified) &&
             String(check?.data_agency || '').trim().toUpperCase() === expectedAgency.toUpperCase());
         if (hasOccurrence && (!agencyMatches || !neighborhoodMatches || !dataAgencyMatches)) {
@@ -891,7 +897,17 @@
     }
   }
 
-  async function syncLocalDashboardToCentral(limit = 10) {
+  let dashboardResyncRunning = null;
+  function syncLocalDashboardToCentral(limit = 10) {
+    if (!dashboardResyncRunning) {
+      dashboardResyncRunning = syncDashboardBatch(limit).finally(() => {
+        dashboardResyncRunning = null;
+      });
+    }
+    return dashboardResyncRunning;
+  }
+
+  async function syncDashboardBatch(limit) {
     try {
       const store = await readDashboardQueue();
       const today = saoPauloDay();
@@ -3758,7 +3774,7 @@
       );
       const repaired = await sendCentralDashboard(payload, 'dashboard_upsert');
       if (repaired) {
-        if (['1.3.66','1.3.67',DASHBOARD_SYNC_GENERATION].includes(centralHealthCache.build)) {
+        if (dashboardSupports(centralHealthCache.build, 66)) {
           await markLocalDashboardEnrichment(occurrenceKey, payload);
         }
         receiveDiagPush('dashboard_existing_repaired', {
@@ -5046,6 +5062,7 @@
     if (!receiveInboxReplayTimer) {
       receiveInboxReplayTimer = window.setInterval(() => {
         if (!isTargetRoute() || !authorized) return;
+        void syncLocalDashboardToCentral(50);
         replayConfirmedReceiveInbox(20);
       }, 60000);
     }

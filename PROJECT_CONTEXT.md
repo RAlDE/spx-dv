@@ -3040,3 +3040,7 @@ Transportando para SP (149) identifica a rota do ponto de coleta. Caixa e Dashbo
 TOP 15 diário, semanal e mensal com títulos a 60 graus, margem calculada e escala conforme a janela. Alteração visual no Apps Script de recebimento. Atualizar a implantação existente. Sintaxe e geometria verificadas, validação visual no portal pendente. Extensão permanece 1.3.85.
 
 Dashboard 1.3.70 amplia apenas as laterais do painel TOP 15 em telas largas, com margem de 20 px. Mantém o ajuste interno anterior. Atualizar a implantação existente.
+
+
+## 07/12/2026 — servidor 1.3.71
+A aba técnica chegou à última linha disponível. Foram acrescentadas 5.000 linhas vazias. O upsert agora verifica a capacidade antes de inserir e expande em blocos de 100. Testes de capacidade e leitura diária passaram. Atualizar a implantação existente e conferir recebimentos pendentes com o SPX. Sem alteração na extensão ou cancelamento.

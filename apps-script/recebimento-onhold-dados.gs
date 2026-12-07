@@ -15,7 +15,7 @@
  * - fórmulas nas células-alvo podem ser substituídas pelos dados recebidos
  */
 
-const SPX_DV_BUILD = '1.3.70';
+const SPX_DV_BUILD = '1.3.71';
 // Revisão visual 2026-11-17: motivos alinhados e Top 15 por dia/semana/mês. Protocolo preservado.
 
 const SPX_DV_CONFIG = Object.freeze({
@@ -1125,6 +1125,7 @@ function upsertDashboardRecord_(sheet, incoming) {
   };
 
   const targetRow = row || Math.max(sheet.getLastRow() + 1, 2);
+  if (!row) ensureRowExists_(sheet, targetRow);
   sheet.getRange(targetRow, 1, 1, 14).setValues(dashboardRowValues_(merged));
   touchDashboardRevision_();
   return merged;

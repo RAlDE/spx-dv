@@ -3047,3 +3047,9 @@ A aba técnica chegou à última linha disponível. Foram acrescentadas 5.000 li
 
 ## 07/12/2026 — extensão 1.3.86
 O diagnóstico confirmou central_health_error antes do POST com servidor 1.3.71. A lista fixa encerrava em 1.3.68. A ocupação da última linha era um risco independente e a expansão isolada não resolveu o incidente. A extensão valida a família 1.3 e capacidades, mantém conferências de campos e Dados, e retenta pendências locais do dia em lotes de até 50 a cada minuto na tela ativa. Sem alteração do servidor 1.3.71. Testes locais passaram. Conferir recuperação em cada perfil de recebimento antes da virada do dia e comparar com SPX. Não limpar armazenamento. Base anterior dad11c207e57a0bafbb15306be34b7d857ca6799.
+
+## 16/12/2026 — Dashboard 1.3.72 e assistente 1.3.87
+
+Em Recebimentos por data, Copiar dados usa uma cópia local da data selecionada, ordenada pelo recebimento crescente. A janela permite escolher pendentes ou todos, inclusive enviados e cancelados. Os demais filtros não restringem a cópia. Para preservar Situação, copiar C a G e I a J e colar na mesma linha inicial da aba Dados. A opção C a J inclui H vazia e exige linhas inteiramente vazias. Data da ocorrência em dd-MM-yyyy no fuso de São Paulo. Sem envio, confirmação, alteração de status ou registro de controle na cópia. Conferir duplicidade antes de enviar em massa após colagem manual.
+O cabeçalho da caixa espelha a decisão do rodapé e limpa o aviso durante a troca de BR. Sem alteração da regra de decisão, cancelamento ou sincronização.
+Testes locais em tests/copy-and-header.cjs e nas demais suítes. Validação visual no portal e da área de transferência real pendente. Atualizar a implantação existente de recebimento e o módulo. Base anterior 536b747aecad4b604a6fc0a73bb57c1b4864e864.

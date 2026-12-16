@@ -15,7 +15,7 @@
  * - fórmulas nas células-alvo podem ser substituídas pelos dados recebidos
  */
 
-const SPX_DV_BUILD = '1.3.71';
+const SPX_DV_BUILD = '1.3.72';
 // Revisão visual 2026-11-17: motivos alinhados e Top 15 por dia/semana/mês. Protocolo preservado.
 
 const SPX_DV_CONFIG = Object.freeze({
@@ -1954,6 +1954,12 @@ button,select,input{font:inherit}button{background:#111;color:#fff;border:1px so
 .ranking-tabs{display:flex;gap:6px;flex-wrap:nowrap}.ranking-tabs button{min-width:68px}.ranking-tabs button[aria-selected="true"]{background:#7c2d12;border-color:#fb923c;color:#fff}.ranking-period{padding:10px 14px}[role="tabpanel"][hidden]{display:none}
 body{container-type:inline-size}
 .ranking-wide{margin-inline:min(0px,calc(50% - 50cqw + 20px))}
+#copyDialog{width:min(510px,92vw);padding:20px;color:#fff;background:#100d0a;border:1px solid #854019;border-radius:14px}
+#copyDialog::backdrop{background:#000a}
+#copyDialog h2{margin:0 0 12px}#copyDialog select{width:100%;margin:6px 0 12px}
+#copyDialog .copy-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#copyDialog textarea{width:100%;height:85px;white-space:pre;background:#171717;color:#fff}
+#copyResult{color:#fed7aa;min-height:22px;margin:10px 0}
 </style>
 </head>
 <body><main>
@@ -1985,11 +1991,24 @@ body{container-type:inline-size}
 </details>
 </section>
 <section class="panel">
-<div class="panel-head"><div><h2>Recebimentos por data</h2><div class="muted">Histórico preservado e filtros locais, sem navegação externa.</div></div><div class="filters"><select id="dayFilter" class="history-filter">${serverDayOptionsHtml}</select><select id="operator" class="operator-filter"><option value="" data-count="${todayRecords.length}">${data.loading ? 'Todos os operadores' : 'Todos os operadores (' + todayRecords.length + ')'}</option>${serverOperatorOptions}</select><span id="operatorCount" class="filter-badge">${data.loading ? '…' : todayRecords.length + ' recebidos'}</span><input id="generalSearch" class="search" placeholder="Filtro geral: pedido, login, motorista, 3PL, bairro, motivo..."><button id="clearFilters" type="button">Limpar filtros</button><span id="filterInfo" class="filter-info">${data.loading ? 'Carregando recebimentos...' : 'Mostrando ' + todayRecords.length + ' de ' + todayRecords.length}</span></div></div>
+<div class="panel-head"><div><h2>Recebimentos por data</h2><div class="muted">Histórico preservado e filtros locais, sem navegação externa.</div></div><div class="filters"><select id="dayFilter" class="history-filter">${serverDayOptionsHtml}</select><button type="button" id="copyDay">Copiar dados</button><select id="operator" class="operator-filter"><option value="" data-count="${todayRecords.length}">${data.loading ? 'Todos os operadores' : 'Todos os operadores (' + todayRecords.length + ')'}</option>${serverOperatorOptions}</select><span id="operatorCount" class="filter-badge">${data.loading ? '…' : todayRecords.length + ' recebidos'}</span><input id="generalSearch" class="search" placeholder="Filtro geral: pedido, login, motorista, 3PL, bairro, motivo..."><button id="clearFilters" type="button">Limpar filtros</button><span id="filterInfo" class="filter-info">${data.loading ? 'Carregando recebimentos...' : 'Mostrando ' + todayRecords.length + ' de ' + todayRecords.length}</span></div></div>
 <div class="table-wrap"><table id="receiveTable"><thead><tr><th>Recebido em</th><th>Pedido</th><th>Motivo do APP</th><th>Driver ID</th><th>Motorista</th><th>Transportadora 3PL</th><th>Bairro</th><th>Data da ocorrência</th><th>Login SPX</th><th>Status</th></tr><tr class="column-filters">${Array.from({length:10},function(_,i){return '<th><button type="button" class="column-filter-open" data-col="'+i+'" aria-haspopup="listbox">Todos ▾</button><select class="column-filter" data-col="'+i+'" hidden aria-label="Valor selecionado da coluna '+(i+1)+'"><option value="">Todos</option></select></th>';}).join('')}</tr></thead><tbody id="rows">${serverHistoryRowsHtml}</tbody></table><div id="empty" class="empty"${data.loading || records.length ? ' hidden' : ''}>Nenhum recebimento corresponde aos filtros.</div></div>
 </section>
 <footer>Recebimentos confirmados pelo SPX ficam na fila até o envio explícito para Dados. Pendências antigas nunca são apagadas automaticamente.</footer>
 </main>
+<dialog id="copyDialog" aria-labelledby="copyTitle">
+<h2 id="copyTitle">Copiar dados</h2>
+<label for="copyScope">Recebimentos da data selecionada</label>
+<select id="copyScope"></select>
+<div class="muted">Do primeiro ao último recebimento, sem cabeçalho. A cópia usa a data inteira, independentemente dos outros filtros.</div>
+<p>Para preservar H (Situação), cole em duas etapas, começando na mesma linha vazia da aba Dados.</p>
+<div class="copy-actions"><button type="button" class="primary" data-copy-block="left">1. Copiar C a G</button><button type="button" data-copy-block="right">2. Copiar I e J</button></div>
+<details><summary>Colar tudo de uma vez</summary><p>Cole a partir de C somente em linhas totalmente vazias. A cópia deixa H em branco e pode apagar valores ou fórmulas dessa coluna.</p><button type="button" data-copy-block="all">Copiar C a J</button></details>
+<p class="muted">Copiar mantém o status no Dash. Confira os BRs antes de usar o envio em massa para evitar duplicações.</p>
+<div id="copyResult" role="status"></div>
+<textarea id="copyManual" aria-label="Dados para copiar manualmente" readonly hidden></textarea>
+<form method="dialog"><button>Fechar</button></form>
+</dialog>
 <div id="filterPopup" class="filter-popup" hidden role="dialog" aria-label="Pesquisar valores da coluna"><input type="search" id="filterSearch" placeholder="Pesquisar nesta coluna..." autocomplete="off" aria-label="Pesquisar valores"><div id="filterChoices" class="filter-choices" role="listbox"></div></div>
 <script>
 (function(){
@@ -2079,6 +2098,63 @@ body{container-type:inline-size}
       if(!historyByDay.has(r[0]))historyByDay.set(r[0],[]);
       historyByDay.get(r[0]).push({received_day:r[0],received_at:r[1],shipment_id:r[2],reason:r[3],
         driver_id:r[4],driver_name:r[5],agency:r[6],neighborhood:r[7],occurrence_timestamp:r[8],operator_login:r[9],status:r[10]});
+    });
+  }
+  function dashboardCopyText(records,block){
+    function field(value){
+      var text=clean_(value).replace(/[\\t\\r\\n]+/g,' ');
+      return /^[=+@-]/.test(text)?"'"+text:text;
+    }
+    return records.map(function(r){
+      var left=[r.shipment_id,r.reason,r.driver_id,r.driver_name,r.agency];
+      var date=Number(r.occurrence_timestamp)>0?dashboardFormatSeconds_(r.occurrence_timestamp).slice(0,10).replaceAll('/','-'):'';
+      var right=[r.neighborhood,date];
+      return (block==='left'?left:block==='right'?right:left.concat([''],right)).map(field).join('\\t');
+    }).join('\\n');
+  }
+  function installDayCopy(){
+    var dialog=byId('copyDialog'),scope=byId('copyScope'),manual=byId('copyManual'),result=byId('copyResult');
+    var snapshot=[],pending=[],serial=0;
+    function reset(){
+      serial++;
+      manual.hidden=true;manual.value='';result.textContent='';
+    }
+    byId('copyDay').addEventListener('click',function(){
+      var day=byId('dayFilter').value;
+      if(awaitingFirstData||!historyByDay||!day||(dailySnapshotDay&&dailySnapshotDay!==day)){
+        setStatus('Aguarde o carregamento da data antes de copiar.');
+        requestHistoryIfNeeded();return;
+      }
+      snapshot=(historyByDay.get(day)||[]).slice().sort(function(a,b){return Number(a.received_at)-Number(b.received_at);});
+      if(!snapshot.length){setStatus('Nenhum recebimento nessa data.');return;}
+      pending=snapshot.filter(function(r){return !['confirmed','cancelled'].includes(normalize(r.status));});
+      byId('copyTitle').textContent='Copiar dados de '+day.split('-').reverse().join('/');
+      scope.replaceChildren(new Option('Somente pendentes ('+pending.length+')','pending'),new Option('Todos, inclusive enviados e cancelados ('+snapshot.length+')','all'));
+      scope.options[0].disabled=!pending.length;
+      scope.value=pending.length?'pending':'all';
+      dialog.querySelector('details').open=false;
+      reset();dialog.showModal();
+    });
+    scope.addEventListener('change',reset);
+    dialog.addEventListener('close',function(){reset();snapshot=[];pending=[];});
+    dialog.querySelectorAll('[data-copy-block]').forEach(function(button){
+      button.addEventListener('click',async function(){
+        reset();
+        var request=serial,block=button.dataset.copyBlock;
+        var list=scope.value==='pending'?pending:snapshot;
+        var text=dashboardCopyText(list,block);
+        if(!text)return;
+        var copied=false;
+        try{await navigator.clipboard.writeText(text);copied=true;}catch(e){}
+        if(request!==serial)return;
+        if(!copied){
+          manual.value=text;manual.hidden=false;manual.focus();manual.select();
+          try{copied=document.execCommand('copy');}catch(e){}
+          if(copied){manual.hidden=true;manual.value='';}
+        }
+        result.textContent=(copied?list.length+' linha(s) copiada(s). ':'Pressione Ctrl+C para copiar o texto selecionado. ')+
+          'Cole a partir da coluna '+(block==='right'?'I':'C')+'.';
+      });
     });
   }
   function rankingPeriods(day){
@@ -2572,6 +2648,7 @@ body{container-type:inline-size}
     installFilterPopup();
     installRankingTabs();
     installRankingHeaderSizing();
+    installDayCopy();
     applyFilters();
     setStatus('Carregando dados atuais...');
     refreshDashboardLive(false);

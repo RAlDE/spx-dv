@@ -4,14 +4,15 @@ const vm = require('node:vm');
 const source = fs.readFileSync('apps-script/recebimento-onhold-dados.gs','utf8');
 const server = vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:()=>''})},Utilities:{formatDate:()=> '2026-12-16'}});
 vm.runInContext(source,server);
-const script = server.dashboardHtml_({ok:true,today:'2026-12-16',records:[]}).split('<script>')[1].split('</script>')[0];
+const html = server.dashboardHtml_({ok:true,today:'2026-12-16',records:[]});
+assert.match(html,/id="copyDataCJ">Copiar C a J<\/button>/);
+assert.doesNotMatch(html,/Copiar C a G|Copiar I e J|Colar tudo de uma vez|data-copy-block/);
+const script = html.split('<script>')[1].split('</script>')[0];
 new vm.Script(script);
 function node(){
-  return {addEventListener(type,fn){this[type]=fn},showModal(){this.open=true},querySelector(){return {}},
-    querySelectorAll(){return buttons},replaceChildren(...opts){this.options=opts},focus(){},select(){}};
+  return {addEventListener(type,fn){this[type]=fn},showModal(){this.open=true},replaceChildren(...opts){this.options=opts},focus(){},select(){}};
 }
-const buttons = ['left','right','all'].map(copyBlock=>({...node(),dataset:{copyBlock}}));
-const nodes = Object.fromEntries(['copyDay','copyTitle','copyResult','copyDialog','copyScope','copyManual','dayFilter'].map(k=>[k,node()]));
+const nodes = Object.fromEntries(['copyDataCJ','copyDay','copyTitle','copyResult','copyDialog','copyScope','copyManual','dayFilter'].map(k=>[k,node()]));
 let clipboard='',loading=false;
 const ctx=vm.createContext({byId:id=>nodes[id],navigator:{clipboard:{writeText:async text=>{clipboard=text}}},
   Option:function(label,value){this.value=value},normalize:v=>String(v).toLowerCase(),awaitingFirstData:false,
@@ -24,13 +25,11 @@ ctx.installDayCopy();
 (async()=>{
   nodes.dayFilter.value=day;
   nodes.copyDay.click();
-  await buttons[0].click();
-  assert.equal(clipboard,'BR1\tComércio fechado\t123\tJosé Silva\tFrota\nBR3\tComércio fechado\t123\tJosé Silva\tFrota');
+  await nodes.copyDataCJ.click();
+  assert.equal(clipboard,'BR1\tComércio fechado\t123\tJosé Silva\tFrota\t\tCentro\t15-12-2026\nBR3\tComércio fechado\t123\tJosé Silva\tFrota\t\tCentro\t15-12-2026');
   ctx.historyByDay.get(day).push({received_at:15,shipment_id:'BR6'});
-  await buttons[1].click();
-  assert.equal(clipboard,'Centro\t15-12-2026\nCentro\t15-12-2026');
   nodes.copyScope.value='all';
-  await buttons[2].click();
+  await nodes.copyDataCJ.click();
   const output=clipboard.split('\n').map(line=>line.split('\t'));
   assert.deepEqual(output.map(r=>r[0]),['BR1','BR2','BR3','BR5']);
   assert.ok(output.every(r=>r.length===8&&r[5]===''&&r[6]==='Centro'));
@@ -40,7 +39,7 @@ ctx.installDayCopy();
   ctx.dailySnapshotDay='';
   nodes.copyDay.click();
   ctx.navigator.clipboard=null;
-  await buttons[0].click();
+  await nodes.copyDataCJ.click();
   assert.ok(nodes.copyManual.value.startsWith('BR4\t'));assert.equal(nodes.copyManual.hidden,false);
   console.log('OK cópia, data de ocorrência em São Paulo, lotes, histórico e alternativa manual');
 })().catch(e=>{console.error(e);process.exitCode=1});
